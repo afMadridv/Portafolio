@@ -12,10 +12,16 @@
      3. DEFAULT_DESKTOP -> lo que trae el código
    ========================================================= */
 
-/* Se ejecuta en el <head>, antes de pintar nada: activa la pantalla
-   de arranque. Sin JavaScript la clase no llega y no se ve. */
-const IS_ADMIN_PAGE = document.documentElement.dataset.page === "admin";
-if (!IS_ADMIN_PAGE) document.documentElement.classList.add("boot-on");
+/* Tres páginas usan este archivo (data-page en <html>):
+     sin valor -> el escritorio retro (escritorio.html)
+     "admin"   -> el panel (admin.html, lo arranca admin.js)
+     "site"    -> el sitio principal (index.html y cv.html, lo arranca site.js)
+   Se ejecuta en el <head>, antes de pintar nada: activa la pantalla
+   de arranque solo en el escritorio. */
+const PAGE = document.documentElement.dataset.page || "desktop";
+const IS_ADMIN_PAGE = PAGE === "admin";
+const IS_DESKTOP = PAGE === "desktop";
+if (IS_DESKTOP) document.documentElement.classList.add("boot-on");
 
 const TZ = "America/Bogota";
 const EMAIL = "mvandres08@gmail.com";
@@ -2503,6 +2509,7 @@ function applyLang(next) {
   if (code) code.textContent = other;
 
   if (IS_ADMIN_PAGE) return onAdminLang();
+  if (!IS_DESKTOP) return typeof onSiteLang === "function" ? onSiteLang() : undefined;
 
   renderDesktop();
   renderStartMenu();
@@ -2731,6 +2738,10 @@ function applyConfig(next) {
     adminWebRefresh();
     return true;
   }
+  if (!IS_DESKTOP) {
+    if (typeof onSiteConfig === "function") onSiteConfig();
+    return true;
+  }
   applyWallpaper();
   renderDesktop();
   renderStartMenu();
@@ -2800,7 +2811,7 @@ async function publishData(data) {
    FONDO
    ========================================================= */
 function applyWallpaper() {
-  if (IS_ADMIN_PAGE) return; // admin.html no tiene escritorio
+  if (!IS_DESKTOP) return; // solo el escritorio tiene esto
   const d = document.getElementById("desktop");
   const wp = config.wallpaper;
   d.style.backgroundImage = "none";
@@ -2863,7 +2874,7 @@ function isTouch() {
 }
 
 function renderDesktop() {
-  if (IS_ADMIN_PAGE) return; // admin.html no tiene escritorio
+  if (!IS_DESKTOP) return; // solo el escritorio tiene esto
   const grid = document.getElementById("icon-grid");
   grid.innerHTML = "";
   childrenOf(null).forEach((item) => {
@@ -3142,7 +3153,7 @@ function closeWin(id) {
 }
 
 function closeAllWins() {
-  if (IS_ADMIN_PAGE) return; // admin.html no tiene escritorio
+  if (!IS_DESKTOP) return; // solo el escritorio tiene esto
   [...openWins.keys()].forEach(closeWin);
 }
 
@@ -3150,7 +3161,7 @@ function closeAllWins() {
    llegar una config nueva). keepForms deja quieta la ventana de
    Contacto, para no borrar un mensaje a medio escribir. */
 function repaintOpenWindows(opts) {
-  if (IS_ADMIN_PAGE) return; // admin.html no tiene escritorio
+  if (!IS_DESKTOP) return; // solo el escritorio tiene esto
   const keepForms = !!(opts && opts.keepForms);
   openWins.forEach((w) => {
     const fresh = itemById(w.item.id) || w.item;
@@ -4510,7 +4521,7 @@ function tickClock() {
    MENÚ INICIO
    ========================================================= */
 function renderStartMenu() {
-  if (IS_ADMIN_PAGE) return; // admin.html no tiene escritorio
+  if (!IS_DESKTOP) return; // solo el escritorio tiene esto
   const list = document.getElementById("start-list");
   list.innerHTML = "";
 
@@ -4894,7 +4905,7 @@ function launchSub(item) {
 }
 
 function renderLauncher() {
-  if (IS_ADMIN_PAGE) return; // admin.html no tiene escritorio
+  if (!IS_DESKTOP) return; // solo el escritorio tiene esto
   const list = document.getElementById("launcher-list");
   if (!list) return;
   document.getElementById("launcher-ico").innerHTML = iconSvg("pc");
@@ -4956,7 +4967,7 @@ function initAnalytics() {
    ARRANQUE
    ========================================================= */
 document.addEventListener("DOMContentLoaded", async function () {
-  if (IS_ADMIN_PAGE) return; // admin.js arranca esa página
+  if (!IS_DESKTOP) return; // admin.js y site.js arrancan sus páginas
   harvestBaseLang(); // el HTML manda: antes de traducir nada
 
   // Config: Supabase > última copia vista > desktop.json > fábrica.

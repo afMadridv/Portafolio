@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es" data-page="site">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV · Andrés Madrid</title>
+  <meta name="description" content="Currículum de Andrés Madrid, desarrollador de software." />
+  <link rel="canonical" href="https://andresmadrid.vercel.app/cv" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="mdx.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="site.css?v=1" />
+  <script src="script.js?v=28"></script>
+  <script src="site.js?v=1" defer></script>
+</head>
+
+<!-- El CV se arma con los datos del panel (habilidades, educación y
+     proyectos) y se guarda como PDF desde el navegador. -->
+<body class="cv-page" data-view="cv">
+  <a class="skip" href="#cv-root" data-i18n="s.skip">Saltar al contenido</a>
+  <header class="tb">
+    <span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <img class="tb-logo" src="mdx.svg" width="18" height="18" alt="" />
+    <span class="tb-path" aria-hidden="true">andres@madrid: ~/cv</span>
+    <nav class="tb-actions">
+      <a class="tb-link" href="/" data-i18n="s.cv.back">← Volver al sitio</a>
+      <button type="button" class="tb-link" id="lang-btn" data-i18n-aria="s.tb.lang" aria-label="Cambiar idioma">EN</button>
+      <button type="button" class="tb-cta" id="print-btn" data-i18n="s.cv.print">Guardar como PDF</button>
+    </nav>
+  </header>
+  <main class="cv-shell">
+    <div class="cv-sheet" id="cv-root">
+      <p class="cv-loading" data-i18n="s.cv.loading">Armando el CV…</p>
+    </div>
+  </main>
+</body>
+</html>

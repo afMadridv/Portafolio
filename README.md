@@ -1,8 +1,10 @@
-# Portafolio — Andres Madrid
+# Portafolio — Andrés Madrid
 
-Portafolio con forma de escritorio de PC: cada icono abre una ventana que se
-arrastra, se minimiza y se cierra. HTML, CSS y JavaScript puro — sin
-compilación ni npm. Del lado del servidor hay dos piezas: **Supabase** guarda el
+Sitio principal con forma de **ventana de terminal**: quién soy, qué hago,
+proyectos, cómo trabajo y contacto, con una columna de comandos que se tocan o
+se escriben. El **escritorio retro** de antes sigue en `/escritorio`: cada icono
+abre una ventana que se arrastra, se minimiza y se cierra. HTML, CSS y
+JavaScript puro — sin compilación ni npm. Del lado del servidor hay dos piezas: **Supabase** guarda el
 escritorio publicado y lo reparte en vivo, y una función de Vercel
 (`api/contact.js`) envía el formulario de contacto.
 
@@ -12,17 +14,20 @@ Publicado en **https://andresmadrid.vercel.app**.
 
 | Archivo | Qué contiene |
 |---|---|
-| [`index.html`](index.html) | Arranque, escritorio, lanzador móvil, barra de tareas y perfil en texto |
+| [`index.html`](index.html) | Sitio principal: ventana de terminal con comandos, secciones y formulario |
+| [`site.css`](site.css), [`site.js`](site.js) | Estilos y lógica del sitio principal y del CV. Reusa de `script.js` la config, GitHub, idiomas y el envío |
+| [`cv.html`](cv.html) | El CV en `/cv`, con los datos del panel y **Guardar como PDF** |
+| [`escritorio.html`](escritorio.html) | El escritorio retro en `/escritorio`: arranque, ventanas, barra de tareas y perfil en texto |
 | [`admin.html`](admin.html) | Panel privado: gestor freelance, bandeja, monitor de webs y administración de la web |
 | [`admin.css`](admin.css) | Estilos del panel y de la hoja de cotización |
 | [`admin.js`](admin.js) | Administración de la web y arranque del panel |
 | [`gestor.js`](gestor.js) | Tablero, proyectos, cotizaciones, entregas, clientes, bandeja y sitios |
 | [`styles.css`](styles.css) | Los estilos (chrome biselado, ventanas, iconos, impresión del CV) |
-| [`script.js`](script.js) | La lógica (ventanas, idiomas, reloj, GitHub, config, arranque, sonidos). También la carga el panel |
+| [`script.js`](script.js) | La lógica del escritorio (ventanas, idiomas, reloj, GitHub, config, arranque, sonidos). También la cargan el panel y el sitio principal (`data-page` en `<html>` decide qué arranca) |
 | [`supabase/schema.sql`](supabase/schema.sql) | Tablas, reglas de seguridad y tiempo real (Supabase). Se puede volver a ejecutar |
 | [`supabase/monitor-cron.sql`](supabase/monitor-cron.sql) | Cron de 5 minutos del monitor de webs |
 | [`desktop.json`](desktop.json) | Respaldo si Supabase no responde. Vacío = valores de fábrica |
-| [`og.png`](og.png) | Imagen de 1200×630 para la vista previa al compartir el enlace |
+| [`og.jpg`](og.jpg), [`og.png`](og.png) | Vista previa al compartir el enlace: `og.jpg` el sitio principal, `og.png` el escritorio |
 | [`mdx.svg`](mdx.svg), `mdx*.png` | Logo MDX en píxeles: pestaña, panel, cotización, correo (Gmail no muestra SVG) e iconos de la app |
 | [`admin.webmanifest`](admin.webmanifest), [`sw.js`](sw.js) | El panel como app en la pantalla de inicio y sus avisos push |
 | [`api/contact.js`](api/contact.js) | Recibe el formulario: lo guarda en la Bandeja y lo envía a tu correo |
@@ -32,6 +37,31 @@ Publicado en **https://andresmadrid.vercel.app**.
 > Deben quedar **en la misma carpeta**. El archivo se llama `index.html` a
 > propósito: es el nombre que buscan Vercel, GitHub Pages y Netlify en la raíz.
 > Si lo renombras, la web da 404.
+
+## Sitio principal
+
+Una ventana de terminal: barra de título estilo macOS fija arriba (los tres
+puntos son decorativos) y todo negro debajo. Cada sección empieza con su
+comando y su contenido va en cuadros.
+
+| Comando | Qué hace |
+|---|---|
+| `whoami` | Inicio: foto, nombre, qué hago y botones Contactar, Ver proyectos y Descargar CV |
+| `servicios` | Qué hago |
+| `proyectos` | Los proyectos del panel (destacados primero), con caso de estudio y video si los tienen |
+| `como-trabajo` | Conversación, cotización, desarrollo con avances, entrega y soporte |
+| `sobre-mi` | Burbujas de presentación, tecnologías y formación (del panel) |
+| `contacto` | Formulario (llega a tu correo y a la Bandeja), LinkedIn y GitHub |
+| `cv`, `escritorio`, `idioma`, `help` | Abren el CV, el escritorio retro, cambian de idioma y muestran la lista |
+
+- Los comandos aceptan nombre en español o inglés y algunos alias (`ls`,
+  `about`…). En pantallas grandes van a la izquierda; en el celular, en una
+  barra abajo con un botón `>_` para escribir.
+- **Tu foto:** súbela (por ejemplo `foto.jpg`) y pon su nombre en
+  `PHOTO_URL`, al inicio de `site.js`. Vacío = tus iniciales.
+- Letras Geist (textos) y Geist Mono (comandos y títulos). Colores: negro,
+  blanco y gris, verde para el prompt y rojo de marca solo en Contactar y enlaces.
+- Las rutas `/escritorio` y `/cv` las da `vercel.json` (`rewrites`).
 
 ## Cómo usarlo
 
@@ -297,8 +327,10 @@ es HTML fijo.
 
 ## Analítica
 
-Vercel Web Analytics, sin cookies. `initAnalytics()` carga su script solo en la
-web publicada, no en local.
+Vercel Web Analytics, sin cookies, en el sitio principal, el CV y el escritorio.
+`initAnalytics()` carga su script solo en la web publicada, no en local. El
+sitio manda además eventos de qué comandos se usan y de mensajes enviados;
+Vercel solo muestra eventos propios en los planes de pago.
 
 **Hay que activarla una vez:** en vercel.com → proyecto `portafolio` →
 **Analytics** → **Enable**. Hasta entonces la ruta `/_vercel/insights/script.js`
