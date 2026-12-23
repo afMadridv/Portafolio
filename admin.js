@@ -14,8 +14,6 @@
    la tabla site_admins. Sin eso, aunque alguien abriera este
    panel desde la consola, Supabase rechazaría el cambio.
    ========================================================= */
-let editingId = null;
-
 function showAdminGate(message) {
   document.getElementById("admin-gate").hidden = false;
   document.getElementById("app-shell").hidden = true;
@@ -46,13 +44,11 @@ async function openAdmin() {
 function adminUnlocked() {
   document.getElementById("admin-gate").hidden = true;
   document.getElementById("app-shell").hidden = false;
-  document.getElementById("admin-legacy").hidden = !legacyDraft();
-  fillIconSelect();
-  renderAdminItems();
   renderAdminRepos();
   renderSkillsEditor();
   renderEduEditor();
-  fillWallpaperForm();
+  renderPageEditor();
+  pageIsPublished();
   updateAdminCount();
   gestorStart();
 }
@@ -66,154 +62,10 @@ function adminSay(text, warn) {
 function updateAdminCount() {
   document.getElementById("admin-count").classList.remove("is-warn");
   document.getElementById("admin-count").textContent = t("admin.count", {
-    n: config.items.length,
     r: config.projects.selected.length,
     f: (config.projects.featured || []).length,
     v: Object.keys(config.projects.videos || {}).length,
   });
-}
-
-function fillIconSelect() {
-  const sel = document.getElementById("f-icon");
-  sel.innerHTML = "";
-  ICON_KEYS.forEach((k) => {
-    const o = document.createElement("option");
-    o.value = k;
-    o.textContent = k;
-    sel.appendChild(o);
-  });
-}
-
-function fillParentSelect(exceptId) {
-  const sel = document.getElementById("f-parent");
-  sel.innerHTML = "";
-  const none = document.createElement("option");
-  none.value = "";
-  none.textContent = t("admin.f.desktop");
-  sel.appendChild(none);
-  config.items
-    .filter((it) => it.type === "folder" && it.id !== exceptId)
-    .forEach((it) => {
-      const o = document.createElement("option");
-      o.value = it.id;
-      o.textContent = L(it.name);
-      sel.appendChild(o);
-    });
-}
-
-function renderAdminItems() {
-  const box = document.getElementById("admin-items");
-  box.innerHTML = "";
-
-  if (!config.items.length) {
-    box.appendChild(el("p", "admin-hint", t("admin.items.none")));
-    return;
-  }
-
-  config.items.forEach((item, i) => {
-    const row = el("div", "admin-row" + (item.parent ? " is-child" : ""));
-
-    const ico = el("span");
-    ico.innerHTML = iconSvg(item.icon);
-    row.appendChild(ico.firstChild);
-
-    row.appendChild(el("span", "grow", L(item.name)));
-    row.appendChild(el("span", "tagpill", item.app || item.type));
-
-    const mk = (txt, title, fn) => {
-      const b = el("button", "mini", txt);
-      b.type = "button";
-      b.title = title;
-      b.addEventListener("click", fn);
-      return b;
-    };
-
-    row.appendChild(mk("▲", "Subir", () => moveItem(i, -1)));
-    row.appendChild(mk("▼", "Bajar", () => moveItem(i, 1)));
-    row.appendChild(mk("✎", "Editar", () => editItem(item.id)));
-    row.appendChild(
-      mk("✕", "Borrar", () => {
-        // Los hijos suben al escritorio en vez de quedar huérfanos
-        config.items.forEach((c) => {
-          if (c.parent === item.id) c.parent = null;
-        });
-        config.items.splice(i, 1);
-        renderAdminItems();
-        updateAdminCount();
-      })
-    );
-
-    box.appendChild(row);
-  });
-}
-
-function moveItem(i, dir) {
-  const j = i + dir;
-  if (j < 0 || j >= config.items.length) return;
-  const [it] = config.items.splice(i, 1);
-  config.items.splice(j, 0, it);
-  renderAdminItems();
-}
-
-function showItemFields() {
-  const type = document.getElementById("f-type").value;
-  document.getElementById("field-app").hidden = type !== "app";
-  document.getElementById("field-url").hidden = type !== "link";
-  document.getElementById("field-text-es").hidden = type !== "txt";
-  document.getElementById("field-text-en").hidden = type !== "txt";
-}
-
-function editItem(id) {
-  const item = id ? itemById(id) : null;
-  editingId = id || null;
-
-  fillParentSelect(id);
-  document.getElementById("item-form").hidden = false;
-  document.getElementById("f-name-es").value = item ? item.name.es || "" : "";
-  document.getElementById("f-name-en").value = item ? item.name.en || "" : "";
-  document.getElementById("f-type").value = item ? item.type : "txt";
-  document.getElementById("f-icon").value = item ? item.icon : "txt";
-  document.getElementById("f-parent").value = item ? item.parent || "" : "";
-  document.getElementById("f-app").value = item && item.app ? item.app : "projects";
-  document.getElementById("f-url").value = item ? item.url || "" : "";
-  document.getElementById("f-text-es").value = item ? item.text.es || "" : "";
-  document.getElementById("f-text-en").value = item ? item.text.en || "" : "";
-  showItemFields();
-  document.getElementById("f-name-es").focus();
-}
-
-function submitItem(e) {
-  e.preventDefault();
-  const type = document.getElementById("f-type").value;
-  const data = {
-    id: editingId || "it" + Date.now().toString(36),
-    type: type,
-    app: type === "app" ? document.getElementById("f-app").value : null,
-    icon: document.getElementById("f-icon").value,
-    url: type === "link" ? document.getElementById("f-url").value : "",
-    parent: document.getElementById("f-parent").value || null,
-    name: {
-      es: document.getElementById("f-name-es").value.trim(),
-      en: document.getElementById("f-name-en").value.trim(),
-    },
-    text: {
-      es: document.getElementById("f-text-es").value,
-      en: document.getElementById("f-text-en").value,
-    },
-  };
-  if (!data.name.en) data.name.en = data.name.es;
-
-  if (editingId) {
-    const i = config.items.findIndex((it) => it.id === editingId);
-    config.items[i] = data;
-  } else {
-    config.items.push(data);
-  }
-
-  editingId = null;
-  document.getElementById("item-form").hidden = true;
-  renderAdminItems();
-  updateAdminCount();
 }
 
 function renderAdminRepos() {
@@ -241,7 +93,7 @@ function renderAdminRepos() {
 
     const text = el("span");
     text.appendChild(el("strong", "", repo.name));
-    text.appendChild(el("span", "repo-desc", repo.description || "—"));
+    text.appendChild(el("span", "repo-desc", repo.description || projectBase(repo.name).es || "—"));
 
     row.appendChild(cb);
     row.appendChild(text);
@@ -315,6 +167,8 @@ function renderAdminRepos() {
     up.appendChild(upNote);
     card.appendChild(up);
 
+    card.appendChild(repoPageFields(repo));
+
     // Destacado: sale primero y en la pestaña "Destacados"
     const star = el("label", "repo-star");
     const sb = document.createElement("input");
@@ -361,34 +215,6 @@ function renderAdminRepos() {
     card.appendChild(det);
     box.appendChild(card);
   });
-}
-
-function fillWallpaperForm() {
-  const wp = config.wallpaper;
-  document.getElementById("wp-type").value = wp.type;
-  document.getElementById("wp-color").value = wp.value || "#000000";
-  document.getElementById("wp-color2").value = wp.value2 || "#2a0d0d";
-  document.getElementById("wp-url").value = wp.url || "";
-  document.getElementById("wp-fx").checked = config.showFx !== false;
-  syncWallpaperFields();
-}
-
-function syncWallpaperFields() {
-  const type = document.getElementById("wp-type").value;
-  document.getElementById("wp-field-color").hidden = type === "image";
-  document.getElementById("wp-field-color2").hidden = type !== "gradient";
-  document.getElementById("wp-field-url").hidden = type !== "image";
-}
-
-function readWallpaperForm() {
-  config.wallpaper = {
-    type: document.getElementById("wp-type").value,
-    value: document.getElementById("wp-color").value,
-    value2: document.getElementById("wp-color2").value,
-    url: document.getElementById("wp-url").value.trim(),
-  };
-  config.showFx = document.getElementById("wp-fx").checked;
-  applyWallpaper();
 }
 
 /* ----- Habilidades: un bloque por grupo ----- */
@@ -493,7 +319,6 @@ function readEduForm() {
 
 /* Lo que hay en los formularios pasa a la config */
 function readAdminForms() {
-  readWallpaperForm();
   if (!document.getElementById("admin-panel-body").hidden) {
     readSkillsForm();
     readEduForm();
@@ -507,7 +332,7 @@ function exportConfig() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "desktop.json";
+  a.download = "madrixdev-" + todayStr() + ".json";
   a.click();
   URL.revokeObjectURL(url);
   adminSay(t("admin.exported"));
@@ -564,27 +389,13 @@ function initAdmin() {
   document.getElementById("admin-logout").addEventListener("click", logout);
   document.getElementById("shell-logout").addEventListener("click", logout);
 
-  // Borrador de antes de Supabase: cargarlo en el panel o tirarlo
-  document.getElementById("legacy-load").addEventListener("click", () => {
-    const draft = legacyDraft();
-    if (!draft) return;
-    applyConfig(draft);
-    adminUnlocked();
-    document.getElementById("admin-legacy").hidden = false;
-    adminSay(t("admin.legacy.loaded"));
-  });
-  document.getElementById("legacy-drop").addEventListener("click", () => {
-    try { localStorage.removeItem(CFG_KEY); } catch (e) {}
-    document.getElementById("admin-legacy").hidden = true;
-  });
-
   document.getElementById("admin-tabs").addEventListener("click", (e) => {
     const tab = e.target.closest(".tab");
     if (!tab) return;
     document.querySelectorAll("#admin-tabs .tab").forEach((b) => {
       b.classList.toggle("is-active", b === tab);
     });
-    ["items", "look", "repos", "skills", "edu"].forEach((name) => {
+    ["page", "repos", "skills", "edu"].forEach((name) => {
       document.getElementById("tab-" + name).hidden = name !== tab.dataset.tab;
     });
   });
@@ -605,36 +416,18 @@ function initAdmin() {
     if (last) last.focus();
   });
 
-  document.getElementById("item-add").addEventListener("click", () => editItem(null));
-  document.getElementById("item-cancel").addEventListener("click", () => {
-    editingId = null;
-    document.getElementById("item-form").hidden = true;
-  });
-  document.getElementById("f-type").addEventListener("change", showItemFields);
-  document.getElementById("item-form").addEventListener("submit", submitItem);
-
-  ["wp-type", "wp-color", "wp-color2", "wp-url", "wp-fx"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", () => {
-      syncWallpaperFields();
-      readWallpaperForm();
-    });
-  });
-
   // Publicar: va a Supabase y de ahí, en vivo, a todas las visitas
   const save = document.getElementById("admin-save");
   save.addEventListener("click", async () => {
     readAdminForms();
-    renderDesktop();
-    renderStartMenu();
-    renderLauncher();
-    repaintOpenWindows({ keepForms: true });
     save.disabled = true;
     adminSay(t("admin.saving"));
     try {
       config = await publishData(normalizeConfig(config));
-      // Lo de este navegador ya está publicado: el borrador viejo sobra
-      try { localStorage.removeItem(CFG_KEY); } catch (e) {}
-      document.getElementById("admin-legacy").hidden = true;
+      // Los campos apuntan a la config anterior: se vuelven a pintar
+      renderPageEditor();
+      renderAdminRepos();
+      pageIsPublished();
       adminSay(t("admin.saved"));
     } catch (e) {
       adminSay(t("admin.saveFail", { msg: (e && e.message) || "?" }), true);
@@ -648,14 +441,13 @@ function initAdmin() {
     exportConfig();
   });
 
-  // Restablecer publica "{}": todos vuelven al escritorio de fábrica,
-  // y los iconos nuevos que traiga el código aparecen solos
+  // Restablecer deja proyectos, habilidades y educación como vienen en el
+  // código. La página principal se conserva.
   document.getElementById("admin-reset").addEventListener("click", async () => {
     if (!window.confirm(t("admin.resetAsk"))) return;
     adminSay(t("admin.saving"));
     try {
-      const next = await publishData({});
-      closeAllWins();
+      const next = await publishData({ site: normalizeConfig(config).site });
       applyConfig(next);
       adminUnlocked();
       adminSay(t("admin.saved"));
@@ -690,6 +482,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   applyLang(startLang);
 
   initAdmin();
+  initPageEditor();
   initShell();
   openAdmin();
 

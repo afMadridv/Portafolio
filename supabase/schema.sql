@@ -1,10 +1,10 @@
 -- =========================================================
--- PORTAFOLIO — escritorio publicado en Supabase
+-- PORTAFOLIO — contenido publicado en Supabase
 -- Pegar entero en Supabase → SQL Editor → Run. Se puede
 -- ejecutar más de una vez: no duplica ni borra nada.
 --
--- Una sola fila (id = 'desktop') guarda toda la config del
--- escritorio en JSON. Cualquiera la lee; solo los correos de
+-- Una sola fila (id = 'desktop') guarda en JSON lo que se
+-- edita en el panel. Cualquiera la lee; solo los correos de
 -- site_admins pueden cambiarla. Cada cambio sale por Realtime
 -- y las visitas que tengan la página abierta lo ven al momento.
 -- =========================================================
@@ -19,16 +19,15 @@ create table if not exists public.site_config (
   constraint site_config_is_object check (jsonb_typeof(data) = 'object')
 );
 
--- Quién puede publicar. Para añadir a alguien:
---   insert into public.site_admins (email) values ('otro@correo.com');
+-- Quién puede publicar. El correo no se escribe aquí porque este repo
+-- es público. Para añadir a alguien, corre aparte en el SQL Editor:
+--   insert into public.site_admins (email) values ('tu-correo@ejemplo.com');
+-- Usa un correo tuyo de verdad: ahí llega el enlace para cambiar la clave.
 create table if not exists public.site_admins (
   email text primary key check (email = lower(email))
 );
 
-insert into public.site_admins (email) values ('admin_am@portafolio.com')
-on conflict do nothing;
-
--- Fila de partida: '{}' = escritorio de fábrica (el de script.js)
+-- Fila de partida: '{}' = contenido de fábrica (content.js y script.js)
 insert into public.site_config (id, data) values ('desktop', '{}'::jsonb)
 on conflict do nothing;
 
@@ -160,6 +159,37 @@ drop policy if exists "project-videos admin borra" on storage.objects;
 create policy "project-videos admin borra" on storage.objects
   for delete to authenticated
   using (bucket_id = 'project-videos' and public.is_site_admin());
+
+-- ---------- Foto y capturas de la página principal (Storage) ----------
+-- Igual que los videos: cualquiera las ve por su dirección pública,
+-- pero solo el admin sube, lista, cambia o borra. Máx. 5 MB.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('site-media', 'site-media', true, 5242880, array['image/webp','image/jpeg','image/png'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "site-media admin lee" on storage.objects;
+create policy "site-media admin lee" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'site-media' and public.is_site_admin());
+
+drop policy if exists "site-media admin sube" on storage.objects;
+create policy "site-media admin sube" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'site-media' and public.is_site_admin());
+
+drop policy if exists "site-media admin cambia" on storage.objects;
+create policy "site-media admin cambia" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'site-media' and public.is_site_admin())
+  with check (bucket_id = 'site-media' and public.is_site_admin());
+
+drop policy if exists "site-media admin borra" on storage.objects;
+create policy "site-media admin borra" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'site-media' and public.is_site_admin());
 
 -- ---------- Gestor de proyectos freelance (admin.html) ----------
 -- Datos privados de clientes: solo el admin lee y escribe. Anónimo, nada.

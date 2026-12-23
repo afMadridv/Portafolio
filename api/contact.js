@@ -1,15 +1,15 @@
 /* =========================================================
    FORMULARIO DE CONTACTO — envío directo
-   Función de Vercel (Node). La ventana "Contacto" del escritorio
-   manda aquí el formulario: se guarda en la Bandeja del panel
+   Función de Vercel (Node). El formulario de la página principal
+   llega aquí: se guarda en la Bandeja del panel
    (tabla fl_messages) y te llega al correo con Brevo. El visitante
    no sale del portafolio ni abre su correo. No usa cookies.
 
    Variables de entorno: ver api/_lib.js. Sin proveedor de correo
-   ni base de datos responde 503 y la ventana pasa al plan B.
+   ni base de datos responde 503 y la página ofrece abrir el correo.
    ========================================================= */
 const crypto = require("crypto");
-const { BRAND, reply, esc, stamp, canSendMail, sendMail, canUseDb, db, brandEmail } = require("./_lib");
+const { BRAND, SITE_URL, reply, esc, stamp, canSendMail, sendMail, canUseDb, db, brandEmail } = require("./_lib");
 const { pushAll } = require("./_push");
 
 const LIMITS = { name: 80, email: 120, subject: 120, message: 4000 };
@@ -21,23 +21,23 @@ const EXTRA_MAX = 160;
 const MOTIVES = {
   cotizar: {
     tag: "Cotización",
-    accent: "#fa4040",
+    accent: "#ff7f6e",
     title: "Quieren cotizar un proyecto",
     rows: [],
   },
   colaborar: {
     tag: "Colaboración",
-    accent: "#5eead4",
+    accent: "#93cf9b",
     title: "Quieren colaborar contigo",
     rows: [["collabArea", "En qué"], ["link", "Enlace"]],
   },
   empleo: {
     tag: "Empleo",
-    accent: "#c3b0ff",
+    accent: "#cbbde6",
     title: "Tienes una oferta de empleo",
     rows: [["company", "Empresa"], ["link", "Vacante"]],
   },
-  otro: { tag: "Contacto", accent: "#c6c6c6", title: "Tienes un mensaje nuevo", rows: [] },
+  otro: { tag: "Contacto", accent: "#f6f0e8", title: "Tienes un mensaje nuevo", rows: [] },
 };
 
 /* Freno contra envíos en ráfaga: 5 mensajes cada 10 minutos por
@@ -60,17 +60,38 @@ function tooMany(ip) {
   return recent.length > MAX_PER_WINDOW;
 }
 
-async function readBody(req) {
+/* El freno que sí comparten todas las instancias: lo que ya entró a la
+   Bandeja en esos 10 minutos. Protege la cuota diaria de Brevo si el
+   ataque viene de muchas IP. Si la base no responde, no estorba. */
+const MAX_ALL = 20;
+const MAX_SAME_EMAIL = 3;
+async function inboxBusy(email) {
+  if (!canUseDb()) return false;
   try {
-    if (req.body && typeof req.body === "object") return req.body;
-    if (typeof req.body === "string") return JSON.parse(req.body);
+    const since = new Date(Date.now() - WINDOW_MS).toISOString();
+    const rows = (await db("fl_messages?select=email&created_at=gte." + encodeURIComponent(since) + "&limit=" + MAX_ALL)) || [];
+    return rows.length >= MAX_ALL || rows.filter((r) => r.email === email).length >= MAX_SAME_EMAIL;
+  } catch (e) {
+    console.error("Freno sin revisar:", e.message);
+    return false;
+  }
+}
+
+const MAX_BODY = 20000;
+async function readBody(req) {
+  // Un formulario HTML de otra web no puede mandar JSON sin permiso (CORS)
+  if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) return null;
+  if (Number(req.headers["content-length"]) > MAX_BODY) return null;
+  try {
+    if (req.body && typeof req.body === "object") return JSON.stringify(req.body).length > MAX_BODY ? null : req.body;
+    if (typeof req.body === "string") return req.body.length > MAX_BODY ? null : JSON.parse(req.body);
   } catch (e) {
     return null;
   }
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 20000) return null;
+    if (raw.length > MAX_BODY) return null;
   }
   try {
     return JSON.parse(raw || "{}");
@@ -110,7 +131,7 @@ function validate(body) {
     if (!data[field] || data[field].length > LIMITS[field]) return { field };
   }
   if (!EMAIL_RE.test(data.email)) return { field: "email" };
-  data.motive = MOTIVES[body.motive] ? body.motive : "otro";
+  data.motive = Object.hasOwn(MOTIVES, body.motive) ? body.motive : "otro";
   data.extra = {};
   MOTIVES[data.motive].rows.forEach(([key]) => {
     const v = line(body[key]).slice(0, EXTRA_MAX);
@@ -187,14 +208,15 @@ module.exports = async function handler(req, res) {
   if (!sameOrigin(req)) return reply(res, 403, { ok: false, error: "origin" });
 
   const body = await readBody(req);
-  if (!body || typeof body !== "object") return reply(res, 400, { ok: false, error: "body" });
+  if (!body || typeof body !== "object" || Array.isArray(body)) return reply(res, 400, { ok: false, error: "body" });
 
   // Trampas para bots: el campo invisible lleno o un envío más
   // rápido de lo que tarda una persona en escribir. Se responde
   // "ok" para que el bot no sepa que lo pillaron.
   if (body.website || !(Number(body.elapsed) >= 2500)) return reply(res, 200, { ok: true });
 
-  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "local";
+  // Las dos cabeceras las pone Vercel; lo que mande el visitante se descarta
+  const ip = String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "local";
   if (tooMany(ip)) return reply(res, 429, { ok: false, error: "rate" });
 
   const checked = validate(body);
@@ -203,9 +225,8 @@ module.exports = async function handler(req, res) {
   if (!canSendMail() && !canUseDb()) return reply(res, 503, { ok: false, error: "not_configured" });
 
   const d = checked.data;
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
-  const proto = req.headers["x-forwarded-proto"] || (/^localhost\b/.test(host) ? "http" : "https");
-  const mail = renderEmail(d, { site: proto + "://" + host, lang: body.lang });
+  if (await inboxBusy(d.email)) return reply(res, 429, { ok: false, error: "rate" });
+  const mail = renderEmail(d, { site: SITE_URL, lang: body.lang });
   const motive = MOTIVES[d.motive] || MOTIVES.otro;
 
   // Primero a la Bandeja: si el correo falla, el mensaje no se pierde

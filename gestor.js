@@ -2,7 +2,7 @@
    GESTOR DE PROYECTOS FREELANCE (admin.html)
    Tablero Pendiente / En marcha / Terminado, detalle con
    checklist y pagos, cotizaciones, entregas, clientes,
-   licencias (CRM de Legajo) y monitor de sitios.
+   licencias (CRM de Legajoria) y monitor de sitios.
 
    Los datos viven en tablas fl_* de Supabase. Son privados:
    las reglas RLS de supabase/schema.sql solo dejan entrar a
@@ -76,18 +76,27 @@ function gestorWarn(text, bad) {
   box.classList.toggle("is-bad", !!bad);
 }
 
+/* Legajo pasó a llamarse Legajoria. Lo guardado con el nombre viejo se
+   lee con el nuevo; en la base se corrige solo al editar cada fila. */
+const newName = (v) => (v === "Legajo" ? "Legajoria" : v);
+function renamed(row) {
+  if (row && row.product) row.product = newName(row.product);
+  if (row && row.grp) row.grp = newName(row.grp);
+  return row;
+}
+
 async function dbInsert(table, row) {
   const sb = await getSupabase();
   const { data, error } = await sb.from(table).insert(row).select().single();
   if (error) throw error;
-  return data;
+  return renamed(data);
 }
 
 async function dbUpdate(table, id, patch) {
   const sb = await getSupabase();
   const { data, error } = await sb.from(table).update(patch).eq("id", id).select().single();
   if (error) throw error;
-  return data;
+  return renamed(data);
 }
 
 async function dbDelete(table, id) {
@@ -131,7 +140,7 @@ async function gestorLoad() {
   keys.forEach((k, i) => {
     const r = results[i];
     if (!r.error) {
-      G[k] = r.data || [];
+      G[k] = (r.data || []).map(renamed);
       return;
     }
     // Una tabla que falta no tumba las demás
@@ -727,7 +736,7 @@ function clientDrawer(box) {
     lics.forEach((l) => {
       const li = document.createElement("li");
       const m = maintState(l);
-      li.appendChild(el("span", "tx", (l.product || "Legajo") + " · " + planText(l)));
+      li.appendChild(el("span", "tx", (l.product || "Legajoria") + " · " + planText(l)));
       li.appendChild(el("span", "tag " + m.cls, m.label));
       li.appendChild(button("Abrir", () => {
         goToView("licencias");
@@ -1571,7 +1580,7 @@ function setSiteMode(mode) {
 }
 
 const siteGroups = () =>
-  [...new Set(G.sites.map((x) => x.grp).concat(G.settings.carpetas || []).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  [...new Set(G.sites.map((x) => x.grp).concat((G.settings.carpetas || []).map(newName)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 const licenseOfSite = (id) => G.licenses.find((l) => l.site_id === id) || null;
 const hostOf = (url) => {
   try {
@@ -1777,7 +1786,7 @@ function siteGrid(list, key) {
 
 /* Carpeta nueva: un nombre y, si quieres, su sitio principal */
 async function newFolder() {
-  const name = (window.prompt("Nombre de la carpeta (por ejemplo, Legajo):") || "").trim();
+  const name = (window.prompt("Nombre de la carpeta (por ejemplo, Legajoria):") || "").trim();
   if (!name) return;
   const url = (window.prompt("Dirección del sitio principal de " + name + " (opcional, https://…):") || "").trim();
   if (url) {
@@ -1794,7 +1803,7 @@ async function newFolder() {
 
 async function dropFolder(name) {
   if (G.sites.some((x) => x.grp === name)) return toast("La carpeta tiene sitios: muévelos o quítalos primero.", "is-bad");
-  await saveSetting("carpetas", (G.settings.carpetas || []).filter((n) => n !== name));
+  await saveSetting("carpetas", (G.settings.carpetas || []).filter((n) => newName(n) !== name));
   G.siteFolder = null;
   renderAllViews();
 }
@@ -1866,7 +1875,7 @@ function renderSites() {
   head.appendChild(check);
   root.appendChild(head);
   root.appendChild(
-    el("p", "view-note", "Se revisan cada 5 minutos. Si una web falla dos veces seguidas te llega un aviso, y otro cuando vuelve. Agrupa en carpetas las webs de un producto, como Legajo y las notarías que lo usan.")
+    el("p", "view-note", "Se revisan cada 5 minutos. Si una web falla dos veces seguidas te llega un aviso, y otro cuando vuelve. Agrupa en carpetas las webs de un producto, como Legajoria y las notarías que lo usan.")
   );
 
   const active = G.sites.filter((x) => x.active);
@@ -2034,7 +2043,7 @@ function siteDrawer(box) {
   }
 
   const lic = licenseOfSite(x.id);
-  const licOpts = [["", "Sin suscripción"]].concat(G.licenses.map((l) => [l.id, (l.product || "Legajo") + " · " + clientName(l.client_id)]));
+  const licOpts = [["", "Sin suscripción"]].concat(G.licenses.map((l) => [l.id, (l.product || "Legajoria") + " · " + clientName(l.client_id)]));
   box.appendChild(field("Suscripción o licencia", selectInput(licOpts, lic ? lic.id : "", (v) => {
     const before = licenseOfSite(x.id);
     if (before) {
@@ -2088,7 +2097,7 @@ function siteDrawer(box) {
 }
 
 /* =========================================================
-   LICENCIAS (CRM): licencias de uso de mis productos (Legajo)
+   LICENCIAS (CRM): licencias de uso de mis productos (Legajoria)
    para notarías, centros de conciliación y otros clientes.
    Cada una lleva su forma de pago (contado o cuotas), su
    mantenimiento con vencimiento y el soporte por horas.
@@ -2117,7 +2126,7 @@ const SUPPORT_DEFAULTS = { rate: 37000, urgentPct: 50, minHours: 1 };
 const supportRates = () => Object.assign({}, SUPPORT_DEFAULTS, G.settings.soporte || {});
 const dayStr = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dayYear = (s) => (s ? parseDay(s).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" }) : "—");
-const licenseProducts = () => [...new Set(["Legajo"].concat(G.licenses.map((l) => l.product)).concat(siteGroups()).filter(Boolean))];
+const licenseProducts = () => [...new Set(["Legajoria"].concat(G.licenses.map((l) => l.product)).concat(siteGroups()).filter(Boolean))];
 
 function addMonths(day, n) {
   const d = parseDay(day);
@@ -2249,7 +2258,7 @@ async function newLicense(preset) {
       clientId = client.id;
     }
   }
-  const row = await safely(dbInsert("fl_licenses", { client_id: clientId || null, product: G.licProduct || "Legajo" }));
+  const row = await safely(dbInsert("fl_licenses", { client_id: clientId || null, product: G.licProduct || "Legajoria" }));
   G.licenses.push(row);
   if (G.view !== "licencias") goToView("licencias");
   renderAllViews();
@@ -2331,7 +2340,7 @@ function portalTag(l) {
   return ["Activo", "is-good"];
 }
 
-/* Código que va en el portal del cliente (Legajo), una vez. Bloqueado:
+/* Código que va en el portal del cliente (Legajoria), una vez. Bloqueado:
    monitor y admin ven "Falta de pago" a pantalla completa, sin poder
    cerrarlo; admin_am ve una advertencia que sí se cierra. Los demás
    usuarios y los procesos del portal siguen funcionando. Si este
@@ -2340,7 +2349,7 @@ const PORTAL_BLOCKED_ROLES = ["monitor", "admin"];
 const PORTAL_WARN_ONLY = ["admin_am"];
 
 function portalSnippet(l) {
-  return `// Suscripción de Legajo · Madrixdev
+  return `// Suscripción de Legajoria · Madrixdev
 // Pega esto una vez en el portal y llama, después de iniciar sesión:
 //   amRevisarSuscripcion({ rol: usuario.rol, usuario: usuario.nombre });
 // y al cerrar sesión: amRevisarSuscripcion(null);
@@ -2459,11 +2468,11 @@ function renderLicenses() {
     el(
       "p",
       "view-note",
-      "Legajo por suscripción en Conciliación e Insolvencia, y licencias de uso. Por cobrar suma periodos vencidos, cuotas vencidas y arreglos sin pagar. Desde aquí bloqueas o desbloqueas el portal de cada cliente."
+      "Legajoria por suscripción en Conciliación e Insolvencia, y licencias de uso. Por cobrar suma periodos vencidos, cuotas vencidas y arreglos sin pagar. Desde aquí bloqueas o desbloqueas el portal de cada cliente."
     )
   );
 
-  const products = [...new Set(G.licenses.map((l) => l.product || "Legajo"))].sort((a, b) => a.localeCompare(b));
+  const products = [...new Set(G.licenses.map((l) => l.product || "Legajoria"))].sort((a, b) => a.localeCompare(b));
   if (G.licProduct && !products.includes(G.licProduct)) G.licProduct = "";
   const filters = el("div", "inbox-filters");
   const chip = (key, label, onPick, on) => {
@@ -2490,7 +2499,7 @@ function renderLicenses() {
   }
   root.appendChild(filters);
 
-  const all = G.licenses.filter((l) => !G.licProduct || (l.product || "Legajo") === G.licProduct);
+  const all = G.licenses.filter((l) => !G.licProduct || (l.product || "Legajoria") === G.licProduct);
   const list = all.filter((l) => {
     if (!f) return true;
     if (f === "vencidas") return maintState(l).cls === "is-hot" || licenseFeeState(l).cls === "is-hot";
@@ -2517,7 +2526,7 @@ function renderLicenses() {
 
   const wrap = el("div", "table-wrap");
   if (!list.length) {
-    wrap.appendChild(el("p", "empty", all.length ? "Nada con este filtro." : "Todavía no hay suscripciones. Crea una por cada notaría, fundación o centro que use Legajo."));
+    wrap.appendChild(el("p", "empty", all.length ? "Nada con este filtro." : "Todavía no hay suscripciones. Crea una por cada notaría, fundación o centro que use Legajoria."));
     return root.appendChild(wrap);
   }
   const table = el("table", "tbl");
@@ -2628,7 +2637,7 @@ function licenseDrawer(box) {
   const l = G.licenses.find((x) => x.id === G.drawer.id);
   if (!l) return closeDrawer();
   const sub = isSub(l);
-  drawerTop(box, (l.product || "Legajo") + " · " + (sub ? "suscripción" : "licencia de uso"));
+  drawerTop(box, (l.product || "Legajoria") + " · " + (sub ? "suscripción" : "licencia de uso"));
   const sum = el("div", "lic-sum");
   // Los campos de texto solo repintan el resumen: repintar todo movería el foco
   const save = (patch, redraw) => {
@@ -2704,7 +2713,7 @@ function licenseDrawer(box) {
     box.appendChild(mods);
   }
   const two2 = el("div", "two");
-  const prod = textInput(l.product, (v) => save({ product: v.trim() || "Legajo" }));
+  const prod = textInput(l.product, (v) => save({ product: v.trim() || "Legajoria" }));
   const prodField = field("Producto", prod);
   prodField.appendChild(attachList(prod, licenseProducts()));
   two2.appendChild(prodField);
@@ -2877,7 +2886,7 @@ function licenseDrawer(box) {
   box.appendChild(el("h3", "", "Conexión con el portal"));
   if (l.access_key) {
     box.appendChild(
-      el("p", "pay-sum", "Pega el código una vez en el portal de Legajo del cliente. Al bloquear, monitor y admin ven Falta de pago a pantalla completa, sin poder cerrarlo; admin_am ve una advertencia. Los procesos y los demás usuarios siguen funcionando.")
+      el("p", "pay-sum", "Pega el código una vez en el portal de Legajoria del cliente. Al bloquear, monitor y admin ven Falta de pago a pantalla completa, sin poder cerrarlo; admin_am ve una advertencia. Los procesos y los demás usuarios siguen funcionando.")
     );
     box.appendChild(el("code", "lic-key", l.access_key));
     const keyActs = el("div", "msg-acts");
@@ -2928,7 +2937,7 @@ async function importSites() {
 async function refreshSites() {
   const sb = await getSupabase();
   const [a, b] = await Promise.all([sb.from("fl_sites").select("*"), sb.from("fl_site_events").select("*")]);
-  if (!a.error) G.sites = a.data || [];
+  if (!a.error) G.sites = (a.data || []).map(renamed);
   if (!b.error) G.events = b.data || [];
   renderAllViews();
 }
@@ -3104,7 +3113,7 @@ async function startGestorLive() {
     .on("postgres_changes", { event: "UPDATE", schema: "public", table: "fl_sites" }, (p) => {
       const i = G.sites.findIndex((x) => x.id === p.new.id);
       const before = i >= 0 ? G.sites[i].status : null;
-      if (i >= 0) G.sites[i] = p.new;
+      if (i >= 0) G.sites[i] = renamed(p.new);
       if (before && before !== p.new.status && p.new.status === "down") toast(p.new.name + " está caída", "is-bad");
       if (before === "down" && p.new.status === "up") toast(p.new.name + " volvió", "is-good");
       renderAllViews();
@@ -3159,7 +3168,7 @@ function renderFormats() {
     "Suscripciones y licencias",
     "Cómo se calcula lo que se cobra en Suscripciones.",
     [
-      "Legajo por suscripción: módulos Conciliación e Insolvencia, valor por periodo",
+      "Legajoria por suscripción: módulos Conciliación e Insolvencia, valor por periodo",
       "Cada pago de un periodo corre la fecha Pagado hasta",
       "Sin pago, Bloquear portal: el portal del cliente muestra el aviso de suspensión",
       "Licencia de uso: de contado o en cuotas mensuales, con mantenimiento aparte",
@@ -3175,6 +3184,7 @@ function renderFormats() {
 
 /* ---------- Estructura ---------- */
 function showView(name) {
+  document.getElementById("ptb-path").textContent = "andres@madrid: ~/panel/" + name;
   G.view = name;
   document.querySelectorAll("#side-nav .side-link, #tabbar [data-view]").forEach((b) => b.classList.toggle("is-active", b.dataset.view === name));
   document.getElementById("tab-menu").classList.toggle("is-active", !document.querySelector('#tabbar [data-view="' + name + '"]'));

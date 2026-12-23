@@ -113,8 +113,7 @@ async function sessionIsAdmin(req) {
 /* ---------- Plantilla de correo de la marca ----------
    Tablas y estilos en línea: es lo único que respetan Gmail, Outlook
    y el correo del móvil. Ningún correo aplica desenfoque, así que el
-   vidrio se logra con paneles translúcidos sobre negro, como el
-   escritorio del portafolio. Cada color translúcido va después de uno sólido: quien
+   fondo se logra con paneles translúcidos sobre negro. Cada color translúcido va después de uno sólido: quien
    no entiende rgba (Outlook de escritorio) se queda con el sólido.
    El logo es PNG porque Gmail no muestra SVG. */
 const F = "'Segoe UI',Tahoma,Verdana,Arial,sans-serif";
@@ -123,7 +122,7 @@ const EMAIL_LINE = "1px solid #2a2a2a;border-color:rgba(255,255,255,.14)";
 /* opts = { tag, accent, title, lead, rows: [[label, htmlValue]], body (html),
             bodyTitle, actions: [[href, label, primary]], foot, preview } */
 function brandEmail(opts) {
-  const accent = opts.accent || "#fa4040";
+  const accent = opts.accent || "#ff7f6e";
   const rows = (opts.rows || [])
     .map(([label, value], i) => {
       const top = i ? "border-top:" + EMAIL_LINE + ";" : "";
@@ -138,7 +137,7 @@ function brandEmail(opts) {
       ([href, label, primary]) =>
         '<a href="' + esc(href) + '" style="display:inline-block;margin:0 8px 8px 0;padding:11px 20px;border-radius:10px;font:600 14px ' + F + ";text-decoration:none;color:#ffffff;" +
         (primary
-          ? "background-color:#b92b2b;background-image:linear-gradient(90deg,#7a0f0f,#d63a3a);border:1px solid #d63a3a;"
+          ? "background-color:#c8352f;border:1px solid #c8352f;"
           : "background-color:#222222;background-color:rgba(255,255,255,.1);border:" + "1px solid #444444;border-color:rgba(255,255,255,.28);") +
         '">' + esc(label) + "</a>"
     )

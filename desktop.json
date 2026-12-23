@@ -1,3 +1,0 @@
-{
-  "_nota": "Respaldo. Lo publicado vive en Supabase (tabla site_config) y se cambia desde el portal. Este archivo solo se usa si Supabase no responde o está vacío. Sin más claves que esta, se usan los valores de fábrica de script.js."
-}

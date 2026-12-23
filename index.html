@@ -49,19 +49,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Solo las letras del logo de Legajoria -->
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&text=egajori&display=swap" rel="stylesheet" />
 
-  <!-- Si tocas site.css, site.js o script.js y no ves el cambio, sube el ?v= -->
-  <link rel="stylesheet" href="site.css?v=1" />
-  <script src="script.js?v=28"></script>
-  <script src="site.js?v=1" defer></script>
+  <!-- Si tocas site.css, site.js, content.js o script.js y no ves el cambio, sube el ?v= -->
+  <link rel="preload" as="image" href="foto.webp" fetchpriority="high" />
+  <link rel="stylesheet" href="site.css?v=3" />
+  <script src="content.js?v=2"></script>
+  <script src="script.js?v=30"></script>
+  <script src="site.js?v=3" defer></script>
 </head>
 
 <body>
   <a class="skip" href="#contenido" data-i18n="s.skip">Saltar al contenido</a>
 
+  <!-- Píxeles sueltos del fondo (site.js). Decorativos. -->
+  <div class="bits" id="bits" aria-hidden="true"></div>
+
   <!-- =========================================================
        BARRA DE LA VENTANA
-       Fija arriba. Los tres puntos son decorativos.
+       Fija arriba. Los tres puntos son decorativos. La línea de
+       abajo se llena a medida que se baja.
        ========================================================= -->
   <header class="tb">
     <span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -69,136 +77,210 @@
     <span class="tb-path" id="tb-path" aria-hidden="true">andres@madrid: ~/portafolio</span>
     <nav class="tb-actions" data-i18n-aria="s.tb.nav" aria-label="Accesos">
       <button type="button" class="tb-link" id="lang-btn" data-i18n-aria="s.tb.lang" aria-label="Cambiar idioma">EN</button>
-      <a class="tb-link tb-desk" href="/escritorio" data-i18n="s.tb.desktop">Modo escritorio</a>
-      <a class="tb-cta" href="#contacto" data-cmd-link="contacto" data-i18n="s.tb.contact">Contactar</a>
+      <a class="tb-cta" href="#contacto" data-go="contacto" data-i18n="s.tb.contact">Contactar</a>
     </nav>
+    <span class="tb-progress" aria-hidden="true"></span>
   </header>
 
-  <div class="shell">
-    <!-- =========================================================
-         COMANDOS
-         A la izquierda en pantallas grandes. Se tocan o se escriben.
-         En el celular la lista se repite en la barra de abajo.
-         ========================================================= -->
-    <aside class="cmd" id="cmd" data-i18n-aria="s.cmd.title" aria-label="Comandos">
-      <p class="cmd-title" data-i18n="s.cmd.title">Comandos</p>
-      <p class="cmd-hint" data-i18n="s.cmd.hint">Toca uno o escríbelo abajo.</p>
-      <ul class="cmd-list" id="cmd-list">
-        <li><a href="#inicio"><code>whoami</code><span>Quién soy</span></a></li>
-        <li><a href="#servicios"><code>servicios</code><span>Qué hago</span></a></li>
-        <li><a href="#proyectos"><code>proyectos</code><span>Proyectos destacados</span></a></li>
-        <li><a href="#como-trabajo"><code>como-trabajo</code><span>Cómo trabajo</span></a></li>
-        <li><a href="#sobre-mi"><code>sobre-mi</code><span>Tecnologías y formación</span></a></li>
-        <li><a href="#contacto"><code>contacto</code><span>Escríbeme</span></a></li>
-        <li><a href="/cv"><code>cv</code><span>Abrir mi CV</span></a></li>
-        <li><a href="/escritorio"><code>escritorio</code><span>Modo escritorio retro</span></a></li>
-      </ul>
-      <form class="cmd-input" id="cmd-form" autocomplete="off">
-        <label class="sr-only" for="cmd-text" data-i18n="s.cmd.label">Escribe un comando</label>
-        <span class="prompt" aria-hidden="true">&gt;</span>
-        <input id="cmd-text" type="text" spellcheck="false" autocapitalize="off" enterkeyhint="go" data-i18n-placeholder="s.cmd.ph" placeholder="escribe un comando" />
-      </form>
-      <p class="cmd-out" id="cmd-out" aria-live="polite"></p>
-    </aside>
+  <!-- Solo con ?vista=1: borrador del panel, sin publicar -->
+  <p class="draft-bar" id="draft-bar" hidden>Vista previa del panel: esto todavía no está publicado.</p>
 
-    <main id="contenido" tabindex="-1">
-      <!-- ============== INICIO ============== -->
-      <section class="sec sec-hero" id="inicio" aria-labelledby="hero-name">
-        <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="typed" id="hero-typed">whoami</span><span class="caret" aria-hidden="true"></span></p>
-        <div class="hero">
-          <div class="avatar" id="avatar">
-            <!-- Para poner tu foto: súbela como foto.jpg y escribe su nombre en PHOTO_URL (site.js) -->
-            <span class="avatar-initials" aria-hidden="true">AM</span>
+  <main id="contenido" tabindex="-1">
+    <!-- =========================================================
+         TABLERO
+         Resumen de todo en una pantalla. Cada cuadro lleva a su
+         sección. Los textos salen del panel (content.js trae los
+         de fábrica); los de aquí son los mismos, para quien entra
+         sin JavaScript y para los buscadores.
+         ========================================================= -->
+    <section class="sec sec-hero" id="inicio" aria-labelledby="hero-name">
+      <div class="hero" id="hero">
+        <article class="tile t-intro" data-rv>
+          <p class="sec-cmd"><span class="prompt">&gt;</span> <span id="hero-typed">whoami</span><span class="caret" aria-hidden="true"></span></p>
+          <h1 class="hero-name" id="hero-name">Andrés Madrid</h1>
+          <p class="hero-role" id="hero-role">Desarrollador de software</p>
+          <p class="hero-pitch" id="hero-pitch">Construyo software a la medida para que notarías, fundaciones, centros de conciliación y empresas trabajen con menos papel y más control.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#contacto" data-go="contacto" data-i18n="s.hero.contact">Contactar</a>
+            <a class="btn" href="#proyectos" data-go="proyectos" data-i18n="s.hero.projects">Ver proyectos</a>
+            <a class="btn" href="/cv" data-i18n="s.hero.cv">Ver CV</a>
           </div>
-          <div class="hero-text">
-            <h1 class="hero-name" id="hero-name">Andrés Madrid</h1>
-            <p class="hero-role" data-i18n="s.hero.role">Desarrollador de software</p>
-            <p class="hero-pitch" data-i18n="s.hero.pitch">Construyo software a la medida para que notarías, fundaciones, centros de conciliación y empresas trabajen con menos papel y más control: sistemas documentales, webs y apps seguras.</p>
-            <p class="hero-meta"><span class="dot" aria-hidden="true"></span><span data-i18n="s.hero.meta">Colombia · Desarrollador independiente</span></p>
-            <div class="hero-actions">
-              <a class="btn btn-primary" href="#contacto" data-cmd-link="contacto" data-i18n="s.hero.contact">Contactar</a>
-              <a class="btn" href="#proyectos" data-cmd-link="proyectos" data-i18n="s.hero.projects">Ver proyectos</a>
-              <a class="btn" href="/cv" data-i18n="s.hero.cv">Descargar CV</a>
+        </article>
+        <figure class="tile t-photo" id="photo-card" data-rv>
+          <!-- La foto se ve entera, sin recorte. Se cambia en el panel. -->
+          <img id="photo" src="foto.webp" width="1600" height="1200" alt="Andrés Madrid" fetchpriority="high" />
+          <figcaption>
+            <span id="hero-place">Colombia · Independiente</span>
+            <span class="badge" id="hero-badge" hidden></span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="board">
+        <article class="tile t-legajoria" data-tile="legajoria" data-rv>
+          <p class="tile-label"><span class="prompt">&gt;</span> legajoria</p>
+          <h2><a class="stretch lg-brand lg-draw" href="#legajoria" data-go="legajoria" aria-label="Legajoria"><svg class="lg-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="18" width="48" height="36" rx="5" /><path d="M14 28V12a5 5 0 0 1 10 0v12M19 28V14" pathLength="1" /><rect x="8" y="30" width="48" height="24" rx="5" /></svg><span class="lg-word" aria-hidden="true"><svg viewBox="0 0 40 51"><path d="M34 44H13a3 3 0 0 1-3-3V10a4 4 0 0 1 8 0v28h18a5 5 0 0 1 0 10H9a6 6 0 0 1-6-6V6" pathLength="1" /></svg><span>egajoria</span></span></a></h2>
+          <p data-i18n="s.tile.lg">Portal documental para notarías y centros de conciliación. Carpetas, plazos y audiencias.</p>
+          <span class="tile-go" aria-hidden="true"></span>
+        </article>
+        <article class="tile t-svc" data-tile="servicios" data-rv>
+          <h2 class="tile-label"><a class="stretch" href="#servicios" data-go="servicios" data-i18n="s.svc.title">Qué hago</a></h2>
+          <ul class="tile-list" id="tile-svc"></ul>
+          <span class="tile-go" aria-hidden="true"></span>
+        </article>
+        <article class="tile t-tech" data-tile="sobre-mi" data-rv>
+          <h2 class="tile-label"><a class="stretch" href="#sobre-mi" data-go="sobre-mi" data-i18n="s.about.skills">Tecnologías</a></h2>
+          <div class="belt" id="tile-tech"></div>
+        </article>
+        <article class="tile t-steps" data-tile="como-trabajo" data-rv>
+          <h2 class="tile-label"><a class="stretch" href="#como-trabajo" data-go="como-trabajo" data-i18n="s.how.title">Cómo trabajo</a></h2>
+          <ol class="rail" id="tile-steps"></ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- El panel decide el orden de estas secciones y cuáles se ven -->
+    <div id="secciones">
+      <!-- ============== LEGAJORIA ==============
+           Mi producto. El video viene de legajoria.com; la portada y las
+           capturas están en legajoria/. Los textos se editan en el panel. -->
+      <section class="sec band" id="legajoria" aria-labelledby="t-legajoria">
+        <div class="wrap">
+          <div class="lg-top">
+            <div>
+              <p class="sec-cmd" data-rv><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="legajoria">legajoria</span></p>
+              <p class="lg-brand lg-draw" role="img" aria-label="Legajoria" data-rv><svg class="lg-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="18" width="48" height="36" rx="5" /><path d="M14 28V12a5 5 0 0 1 10 0v12M19 28V14" pathLength="1" /><rect x="8" y="30" width="48" height="24" rx="5" /></svg><span class="lg-word" aria-hidden="true"><svg viewBox="0 0 40 51"><path d="M34 44H13a3 3 0 0 1-3-3V10a4 4 0 0 1 8 0v28h18a5 5 0 0 1 0 10H9a6 6 0 0 1-6-6V6" pathLength="1" /></svg><span>egajoria</span></span></p>
+              <h2 class="sec-title" id="t-legajoria" tabindex="-1" data-rv></h2>
+              <p class="sec-lead" id="lg-text" data-rv></p>
+              <p class="hero-actions" data-rv>
+                <button type="button" class="btn btn-primary" id="demo-btn" data-i18n="s.lg.demo">Pedir una demo</button>
+                <a class="btn" href="https://legajoria.com" target="_blank" rel="noopener" data-i18n="s.lg.visit">Visitar legajoria.com</a>
+              </p>
             </div>
+            <figure class="lg-video" id="lg-video" data-rv>
+              <div class="tile lg-screen">
+                <video controls muted loop playsinline preload="none" width="1920" height="1080" poster="legajoria/portada.webp" data-i18n-aria="s.lg.video" aria-label="Video de Legajoria">
+                  <source src="https://legajoria.com/video/legajo-16x9.mp4" type="video/mp4" />
+                </video>
+                <div class="lg-ctrl" hidden>
+                  <button type="button" class="lg-btn" data-v="play">
+                    <svg class="is-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z" fill="currentColor" /></svg>
+                    <svg class="is-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
+                  </button>
+                  <input type="range" class="lg-seek" data-v="seek" min="0" max="75" step="0.1" value="0" data-i18n-aria="s.lg.seek" aria-label="Avance del video" />
+                  <span class="lg-time" data-v="time">1:15</span>
+                  <button type="button" class="lg-btn" data-v="full" data-i18n-aria="s.lg.full" aria-label="Ver en pantalla completa">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                  </button>
+                </div>
+              </div>
+              <figcaption data-i18n="s.lg.note">De la solicitud al cierre, en 75 segundos y sin sonido. Las imágenes usan datos inventados.</figcaption>
+            </figure>
           </div>
+
+          <ul class="lg-feats" id="lg-feats"></ul>
+
+          <!-- Conteos de ejemplo, con los plazos de ley que maneja Legajoria -->
+          <div class="lg-terms">
+            <article class="tile lg-term" data-rv>
+              <h3 data-i18n="s.lg.ins">Insolvencia de persona natural</h3>
+              <p class="lg-count"><span data-i18n="s.lg.day">Día</span> <b data-count="42">42</b> <span data-i18n="s.lg.of60">de 60</span></p>
+              <div class="lg-bar" aria-hidden="true"><i style="flex: 60; --fill: 0.7"></i><i class="is-extra" style="flex: 30"></i></div>
+              <p class="lg-legend"><span data-i18n="s.lg.60">60 días hábiles</span><span data-i18n="s.lg.30">+ 30 de prórroga</span></p>
+              <p class="lg-law" data-i18n="s.lg.law1">Ley 1564 de 2012 y Ley 2445 de 2025.</p>
+            </article>
+            <article class="tile lg-term" data-rv>
+              <h3 data-i18n="s.lg.con">Conciliación extrajudicial</h3>
+              <p class="lg-count"><span data-i18n="s.lg.month">Mes</span> <b data-count="2">2</b> <span data-i18n="s.lg.of3">de 3</span></p>
+              <div class="lg-bar" aria-hidden="true"><i style="flex: 1; --fill: 0.55"></i><i class="is-extra" style="flex: 1"></i></div>
+              <p class="lg-legend"><span data-i18n="s.lg.3m">3 meses</span><span data-i18n="s.lg.3x">+ 3 de prórroga</span></p>
+              <p class="lg-law" data-i18n="s.lg.law2">Ley 2220 de 2022, con enlace al SICAAC.</p>
+            </article>
+          </div>
+
+          <ul class="ticks" id="lg-points"></ul>
         </div>
       </section>
 
       <!-- ============== QUÉ HAGO ============== -->
-      <section class="sec" id="servicios" aria-labelledby="t-servicios">
-        <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="servicios">servicios</span></p>
-        <h2 class="sec-title" id="t-servicios" tabindex="-1" data-i18n="s.svc.title">Qué hago</h2>
-        <div class="grid grid-2">
-          <article class="card">
-            <h3 data-i18n="s.svc.1.t">Software a la medida</h3>
-            <p data-i18n="s.svc.1.d">Sistemas web y de escritorio hechos para tu proceso, no al revés. Con usuarios, permisos y datos bien guardados.</p>
-          </article>
-          <article class="card">
-            <h3 data-i18n="s.svc.2.t">Gestión documental</h3>
-            <p data-i18n="s.svc.2.d">Expedientes, radicación y archivo digital con trazabilidad. Así nació Legajo, mi sistema para conciliación e insolvencia.</p>
-          </article>
-          <article class="card">
-            <h3 data-i18n="s.svc.3.t">Webs y portales</h3>
-            <p data-i18n="s.svc.3.d">Sitios rápidos y seguros, con un panel para que actualices tu contenido sin depender de nadie.</p>
-          </article>
-          <article class="card">
-            <h3 data-i18n="s.svc.4.t">Apps y automatización</h3>
-            <p data-i18n="s.svc.4.d">Apps instalables en el celular, avisos y tareas automáticas que le ahorran horas a tu equipo.</p>
-          </article>
-        </div>
+      <section class="sec wrap" id="servicios" aria-labelledby="t-servicios">
+        <header class="sec-head">
+          <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="servicios">servicios</span></p>
+          <h2 class="sec-title" id="t-servicios" tabindex="-1" data-i18n="s.svc.title">Qué hago</h2>
+          <span class="fig" data-fig="servicios" aria-hidden="true"></span>
+        </header>
+        <ul class="svc" id="svc-list"></ul>
       </section>
 
       <!-- ============== PROYECTOS ============== -->
-      <section class="sec" id="proyectos" aria-labelledby="t-proyectos">
-        <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="proyectos">proyectos</span></p>
-        <h2 class="sec-title" id="t-proyectos" tabindex="-1" data-i18n="s.proj.title">Proyectos destacados</h2>
-        <div class="grid grid-2" id="proj-list">
+      <section class="sec wrap" id="proyectos" aria-labelledby="t-proyectos">
+        <header class="sec-head">
+          <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="proyectos">proyectos</span></p>
+          <h2 class="sec-title" id="t-proyectos" tabindex="-1" data-i18n="s.proj.title">Proyectos</h2>
+          <span class="fig" data-fig="proyectos" aria-hidden="true"></span>
+        </header>
+        <div class="projs" id="proj-list">
           <p class="muted" data-i18n="s.proj.loading">Cargando proyectos…</p>
         </div>
         <p class="more"><a href="https://github.com/afMadridv" target="_blank" rel="noopener noreferrer" data-i18n="s.proj.all">Ver todos en GitHub</a></p>
       </section>
 
       <!-- ============== CÓMO TRABAJO ============== -->
-      <section class="sec" id="como-trabajo" aria-labelledby="t-como">
-        <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="como-trabajo">como-trabajo</span></p>
-        <h2 class="sec-title" id="t-como" tabindex="-1" data-i18n="s.how.title">Cómo trabajo</h2>
-        <ol class="steps">
-          <li class="step"><span class="step-n">01</span><div><h3 data-i18n="s.how.1.t">Conversación</h3><p data-i18n="s.how.1.d">Me cuentas qué necesitas y cómo trabajas hoy. Te digo con franqueza qué se puede hacer.</p></div></li>
-          <li class="step"><span class="step-n">02</span><div><h3 data-i18n="s.how.2.t">Cotización</h3><p data-i18n="s.how.2.d">Una propuesta clara: qué se entrega, en cuánto tiempo y cuánto vale. Sin letra pequeña.</p></div></li>
-          <li class="step"><span class="step-n">03</span><div><h3 data-i18n="s.how.3.t">Desarrollo con avances</h3><p data-i18n="s.how.3.d">Ves el sistema funcionando por partes y lo pruebas antes del final, no solo al terminar.</p></div></li>
-          <li class="step"><span class="step-n">04</span><div><h3 data-i18n="s.how.4.t">Entrega</h3><p data-i18n="s.how.4.d">Publicado y listo para usar, con tus usuarios creados y una explicación para tu equipo.</p></div></li>
-          <li class="step"><span class="step-n">05</span><div><h3 data-i18n="s.how.5.t">Soporte</h3><p data-i18n="s.how.5.d">Mantenimiento, arreglos y mejoras cuando los necesites. Hablas directo con quien lo construyó.</p></div></li>
-        </ol>
+      <section class="sec wrap split" id="como-trabajo" aria-labelledby="t-como-trabajo">
+        <header class="sec-head">
+          <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="como-trabajo">como-trabajo</span></p>
+          <h2 class="sec-title" id="t-como-trabajo" tabindex="-1" data-i18n="s.how.title">Cómo trabajo</h2>
+          <span class="fig" data-fig="como-trabajo" aria-hidden="true"></span>
+        </header>
+        <ol class="steps" id="steps-list"></ol>
       </section>
 
       <!-- ============== SOBRE MÍ ============== -->
-      <section class="sec" id="sobre-mi" aria-labelledby="t-sobre">
-        <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="sobre-mi">sobre-mi</span></p>
-        <h2 class="sec-title" id="t-sobre" tabindex="-1" data-i18n="s.about.title">Sobre mí</h2>
-        <div class="bubbles">
-          <p class="bubble" data-i18n="s.about.b1">Hola, soy Andrés. Desarrollo software desde Colombia y trabajo de forma independiente.</p>
-          <p class="bubble" data-i18n="s.about.b2">Me especializo en automatizar procesos y manejar datos donde las reglas importan: expedientes, radicación, conciliación e insolvencia.</p>
-          <p class="bubble" data-i18n="s.about.b3">Trabajas directo conmigo, sin intermediarios: hablas con quien construye.</p>
-        </div>
-        <div class="grid grid-2 about-grid">
-          <div class="card">
-            <h3 class="mono-label" data-i18n="s.about.skills">Tecnologías</h3>
-            <div id="skills-list" class="skills"></div>
+      <section class="sec wrap" id="sobre-mi" aria-labelledby="t-sobre-mi">
+        <header class="sec-head">
+          <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="sobre-mi">sobre-mi</span></p>
+          <h2 class="sec-title" id="t-sobre-mi" tabindex="-1" data-i18n="s.about.title">Sobre mí</h2>
+          <span class="fig" data-fig="sobre-mi" aria-hidden="true"></span>
+        </header>
+        <div class="about">
+          <div>
+            <div class="bubbles" id="about-list"></div>
+            <p class="about-cv" data-rv><a class="btn" href="/cv" data-i18n="s.hero.cv">Ver CV</a></p>
           </div>
-          <div class="card">
-            <h3 class="mono-label" data-i18n="s.about.edu">Formación</h3>
-            <ul id="edu-list" class="edu"></ul>
+          <div class="about-side">
+            <div class="tile" data-rv>
+              <h3 class="tile-label" data-i18n="s.about.skills">Tecnologías</h3>
+              <div id="skills-list" class="skills"></div>
+            </div>
+            <div class="tile" data-rv>
+              <h3 class="tile-label" data-i18n="s.about.edu">Formación</h3>
+              <ul id="edu-list" class="edu"></ul>
+            </div>
           </div>
         </div>
       </section>
 
+      <!-- ============== PREGUNTAS ============== -->
+      <section class="sec wrap split" id="preguntas" aria-labelledby="t-preguntas">
+        <header class="sec-head">
+          <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="preguntas">preguntas</span></p>
+          <h2 class="sec-title" id="t-preguntas" tabindex="-1" data-i18n="s.faq.title">Preguntas frecuentes</h2>
+          <span class="fig" data-fig="preguntas" aria-hidden="true"></span>
+        </header>
+        <div class="faq" id="faq-list"></div>
+      </section>
+
       <!-- ============== CONTACTO ============== -->
-      <section class="sec" id="contacto" aria-labelledby="t-contacto">
-        <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="contacto">contacto</span></p>
-        <h2 class="sec-title" id="t-contacto" tabindex="-1" data-i18n="s.contact.title">Hablemos de tu proyecto</h2>
+      <section class="sec band" id="contacto" aria-labelledby="t-contacto">
+        <div class="wrap">
+        <header class="sec-head">
+          <p class="sec-cmd"><span class="prompt">&gt;</span> <span class="cmd-name" data-cmd-name="contacto">contacto</span></p>
+          <h2 class="sec-title" id="t-contacto" tabindex="-1" data-i18n="s.contact.title">Hablemos de tu proyecto</h2>
+          <span class="fig" data-fig="contacto" aria-hidden="true"></span>
+        </header>
         <p class="sec-lead" data-i18n="s.contact.lead">Cuéntame qué necesitas. Te respondo al correo que me dejes.</p>
         <div class="contact">
-          <div class="card form-card" id="form-card">
+          <div class="tile form-card" id="form-card" data-rv>
             <form id="contact-form" novalidate>
               <div class="field">
                 <label for="f-motive" data-i18n="app.contact.motive">¿Para qué me escribes?</label>
@@ -262,38 +344,48 @@
             </div>
           </div>
           <div class="contact-side">
-            <a class="card link-card" href="https://www.linkedin.com/in/andr%C3%A9s-felipe-madrid-villar-9987693a8/" target="_blank" rel="noopener noreferrer">
-              <span class="mono-label">LinkedIn</span>
+            <a class="tile link-card" data-rv href="https://www.linkedin.com/in/andr%C3%A9s-felipe-madrid-villar-9987693a8/" target="_blank" rel="noopener noreferrer">
+              <span class="tile-label">LinkedIn</span>
               <span data-i18n="s.contact.li">Mi perfil profesional</span>
             </a>
-            <a class="card link-card" href="https://github.com/afMadridv" target="_blank" rel="noopener noreferrer">
-              <span class="mono-label">GitHub</span>
+            <a class="tile link-card" data-rv href="https://github.com/afMadridv" target="_blank" rel="noopener noreferrer">
+              <span class="tile-label">GitHub</span>
               <span data-i18n="s.contact.gh">Mi código</span>
             </a>
           </div>
         </div>
+        </div>
       </section>
+    </div>
 
-      <footer class="foot">
-        <p><span id="foot-year">2026</span> · Andrés Madrid · <span class="foot-brand"><img src="mdx.svg" width="14" height="14" alt="" /> Madrixdev</span></p>
-        <p class="foot-links">
-          <a href="/escritorio" data-i18n="s.foot.desktop">Abrir modo escritorio</a>
-          <button type="button" class="link-btn" id="policy-btn-2" data-i18n="app.contact.policy">Tratamiento de datos</button>
-        </p>
-      </footer>
-    </main>
-  </div>
+    <footer class="foot wrap">
+      <p><span id="foot-year">2026</span> · <span id="foot-name">Andrés Madrid</span> · <span class="foot-brand"><img src="mdx.svg" width="14" height="14" alt="" /> Madrixdev</span></p>
+      <p class="foot-links">
+        <button type="button" class="link-btn" id="motion-btn" aria-pressed="false">Pausar animaciones</button>
+        <button type="button" class="link-btn" id="policy-btn-2" data-i18n="app.contact.policy">Tratamiento de datos</button>
+      </p>
+    </footer>
+  </main>
 
-  <!-- Barra de comandos del celular -->
-  <nav class="cmdbar" id="cmdbar" data-i18n-aria="s.cmd.title" aria-label="Comandos">
-    <form class="cmdbar-input" id="cmdbar-form" autocomplete="off" hidden>
-      <span class="prompt" aria-hidden="true">&gt;</span>
-      <label class="sr-only" for="cmdbar-text" data-i18n="s.cmd.label">Escribe un comando</label>
-      <input id="cmdbar-text" type="text" spellcheck="false" autocapitalize="off" enterkeyhint="go" data-i18n-placeholder="s.cmd.ph" placeholder="escribe un comando" />
-    </form>
-    <div class="cmdbar-row">
-      <div class="cmdbar-chips" id="cmdbar-chips"></div>
-      <button type="button" class="cmdbar-kb" id="cmdbar-kb" aria-expanded="false" data-i18n-aria="s.cmd.type" aria-label="Escribir un comando">&gt;_</button>
+  <!-- =========================================================
+       BARRA DE COMANDOS
+       Se escriben o se tocan. "help" (o entrar al campo) abre la
+       lista completa, para que nadie tenga que adivinar.
+       ========================================================= -->
+  <nav class="dock" id="dock" data-i18n-aria="s.cmd.title" aria-label="Comandos">
+    <p class="dock-out" id="dock-out" aria-live="polite"></p>
+    <div class="dock-panel" id="dock-panel" hidden>
+      <p class="dock-title" data-i18n="s.cmd.hint">Toca un comando o escríbelo abajo.</p>
+      <ul class="dock-all" id="dock-all"></ul>
+    </div>
+    <div class="dock-row">
+      <form class="dock-input" id="dock-form" autocomplete="off">
+        <label class="sr-only" for="dock-text" data-i18n="s.cmd.label">Escribe un comando</label>
+        <span class="prompt" aria-hidden="true">&gt;</span>
+        <input id="dock-text" type="text" spellcheck="false" autocapitalize="off" enterkeyhint="go" data-i18n-placeholder="s.cmd.ph" placeholder="escribe un comando" />
+      </form>
+      <div class="dock-chips" id="dock-chips"></div>
+      <button type="button" class="dock-help" id="dock-help" aria-expanded="false" aria-controls="dock-panel" data-i18n-aria="s.cmd.all" aria-label="Ver todos los comandos">?</button>
     </div>
   </nav>
 
@@ -301,10 +393,11 @@
   <dialog class="legal" id="legal-dlg" aria-labelledby="legal-title">
     <div class="legal-bar">
       <span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <h2 id="legal-title" data-i18n="app.contact.policy">Tratamiento de datos</h2>
+      <h2 id="legal-title">Legal</h2>
       <button type="button" class="tb-link" id="legal-close" data-i18n="app.contact.close">Cerrar</button>
     </div>
-    <pre class="legal-text" id="legal-text"></pre>
+    <div class="legal-tabs" id="legal-tabs"></div>
+    <pre class="legal-text" id="legal-text" tabindex="0"></pre>
   </dialog>
 </body>
 </html>

@@ -16,23 +16,25 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <!-- IBM Plex para leer datos y para la cotización; Silkscreen, la de píxeles del portafolio, en títulos -->
+  <!-- Geist, como el sitio. IBM Plex es solo para la hoja de cotización. -->
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=25" />
-  <link rel="stylesheet" href="admin.css?v=36" />
-  <script src="script.js?v=28"></script>
-  <script src="gestor.js?v=36"></script>
-  <script src="admin.js?v=26"></script>
+  <link rel="stylesheet" href="admin.css?v=38" />
+  <script src="content.js?v=2"></script>
+  <script src="script.js?v=30"></script>
+  <script src="gestor.js?v=37"></script>
+  <script src="pagina.js?v=2"></script>
+  <script src="admin.js?v=28"></script>
 </head>
 
 <body class="admin-page">
   <!-- Entrada: cuenta de Supabase -->
   <main class="gate-screen" id="admin-gate">
     <div class="gate-win">
-      <div class="gate-head"><img class="brand-mark" src="mdx.svg" width="48" height="48" alt="" /><strong>Madrixdev</strong><span data-i18n="admin.title">Panel de administración</span></div>
+      <div class="ptb-row"><span class="ptb-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ptb-path" aria-hidden="true">andres@madrid: ~/panel</span></div>
+      <div class="gate-head"><img class="brand-mark" src="mdx.svg" width="44" height="44" alt="" /><h1>Madrixdev</h1><p><span class="prompt" aria-hidden="true">&gt;</span> <span data-i18n="admin.title">Panel de administración</span></p></div>
       <div class="gate-body">
         <p class="admin-hint" data-i18n="admin.gate">Entra con tu cuenta de Supabase. Lo que publiques lo ven todos al instante.</p>
         <div class="field">
@@ -43,14 +45,20 @@
           <label for="admin-pass" data-i18n="admin.pass">Contraseña</label>
           <input class="input" id="admin-pass" type="password" autocomplete="current-password" />
         </div>
-        <p class="admin-error" id="admin-error"></p>
-        <button type="button" class="btn" id="admin-submit" data-i18n="admin.enter">Entrar</button>
+        <p class="admin-error" id="admin-error" role="alert"></p>
+        <button type="button" class="btn btn-primary" id="admin-submit" data-i18n="admin.enter">Entrar</button>
       </div>
     </div>
   </main>
 
   <!-- Panel: gestor freelance + administración de la web -->
   <div class="shell" id="app-shell" hidden>
+    <header class="ptb">
+      <span class="ptb-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <img class="brand-mark" src="mdx.svg" width="18" height="18" alt="" />
+      <span class="ptb-path" id="ptb-path" aria-hidden="true">andres@madrid: ~/panel</span>
+      <a class="ptb-link" href="/" target="_blank" rel="noopener">Ver sitio</a>
+    </header>
     <aside class="side" aria-label="Secciones">
       <p class="side-brand"><img class="brand-mark" src="mdx.svg" width="32" height="32" alt="" />Madrixdev</p>
       <p class="side-sub">Gestor de proyectos</p>
@@ -73,7 +81,6 @@
       <div class="side-foot">
         <button type="button" class="btn" id="install-btn" hidden>Instalar app</button>
         <button type="button" class="btn" id="notify-btn" hidden>Activar avisos</button>
-        <a class="btn" href="index.html" target="_blank" rel="noopener">Ver portafolio</a>
         <button type="button" class="btn" id="shell-logout">Salir</button>
       </div>
     </aside>
@@ -93,127 +100,28 @@
       <section class="view view-web" id="view-web" hidden>
         <h1 class="view-title">Web del portafolio</h1>
         <div id="admin-panel-body">
-          <div class="admin-legacy" id="admin-legacy" hidden>
-            <p data-i18n="admin.legacy">Este navegador tiene un escritorio guardado de antes, que solo veías tú.</p>
-            <button type="button" class="btn" id="legacy-load" data-i18n="admin.legacy.load">Cargarlo</button>
-            <button type="button" class="btn" id="legacy-drop" data-i18n="admin.legacy.drop">Descartar</button>
-          </div>
           <div class="tabs" id="admin-tabs">
-            <button type="button" class="tab is-active" data-tab="items" data-i18n="admin.tab.items">Iconos</button>
-            <button type="button" class="tab" data-tab="look" data-i18n="admin.tab.look">Fondo</button>
+            <button type="button" class="tab is-active" data-tab="page">Página principal</button>
             <button type="button" class="tab" data-tab="repos" data-i18n="admin.tab.repos">Proyectos</button>
             <button type="button" class="tab" data-tab="skills" data-i18n="admin.tab.skills">Habilidades</button>
             <button type="button" class="tab" data-tab="edu" data-i18n="admin.tab.edu">Educación</button>
           </div>
 
-          <!-- Iconos, carpetas y archivos -->
-          <section class="tab-panel" id="tab-items">
-            <p class="admin-hint" data-i18n="admin.items.hint">
-              Ordena con ▲ y ▼. Los elementos con carpeta padre salen dentro de esa
-              carpeta, no en el escritorio.
-            </p>
-            <div class="admin-list" id="admin-items"></div>
-            <button type="button" class="btn" id="item-add" data-i18n="admin.items.add">+ Nuevo elemento</button>
-
-            <form class="item-form" id="item-form" hidden>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="f-name-es" data-i18n="admin.f.name.es">Nombre (español)</label>
-                  <input class="input" id="f-name-es" required />
-                </div>
-                <div class="field">
-                  <label for="f-name-en" data-i18n="admin.f.name.en">Nombre (inglés)</label>
-                  <input class="input" id="f-name-en" />
-                </div>
-                <div class="field">
-                  <label for="f-type" data-i18n="admin.f.type">Tipo</label>
-                  <select class="input" id="f-type">
-                    <option value="txt">Archivo de texto (.txt)</option>
-                    <option value="folder">Carpeta</option>
-                    <option value="link">Enlace externo</option>
-                    <option value="app">Ventana especial</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="f-icon" data-i18n="admin.f.icon">Icono</label>
-                  <select class="input" id="f-icon"></select>
-                </div>
-                <div class="field">
-                  <label for="f-parent" data-i18n="admin.f.parent">Dentro de</label>
-                  <select class="input" id="f-parent"></select>
-                </div>
-                <div class="field" id="field-app">
-                  <label for="f-app" data-i18n="admin.f.app">Contenido especial</label>
-                  <select class="input" id="f-app">
-                    <option value="projects">Proyectos de GitHub</option>
-                    <option value="skills">Habilidades</option>
-                    <option value="education">Educación</option>
-                    <option value="contact">Contacto</option>
-                    <option value="social">Redes</option>
-                    <option value="cv">Currículum</option>
-                    <option value="mypc">Mi PC</option>
-                    <option value="trash">Papelera</option>
-                  </select>
-                </div>
-                <div class="field" id="field-url">
-                  <label for="f-url" data-i18n="admin.f.url">Dirección (URL)</label>
-                  <input class="input" id="f-url" type="url" placeholder="https://…" />
-                </div>
-              </div>
-
-              <div class="field" id="field-text-es">
-                <label for="f-text-es" data-i18n="admin.f.text.es">Texto (español)</label>
-                <textarea class="input" id="f-text-es" rows="5"></textarea>
-              </div>
-              <div class="field" id="field-text-en">
-                <label for="f-text-en" data-i18n="admin.f.text.en">Texto (inglés)</label>
-                <textarea class="input" id="f-text-en" rows="5"></textarea>
-              </div>
-
-              <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-i18n="admin.f.save">Guardar elemento</button>
-                <button type="button" class="btn" id="item-cancel" data-i18n="admin.f.cancel">Cancelar</button>
-              </div>
-            </form>
-          </section>
-
-          <!-- Fondo del escritorio -->
-          <section class="tab-panel" id="tab-look" hidden>
-            <div class="field">
-              <label for="wp-type" data-i18n="admin.wp.type">Tipo de fondo</label>
-              <select class="input" id="wp-type">
-                <option value="color">Color liso</option>
-                <option value="gradient">Degradado</option>
-                <option value="image">Imagen (URL)</option>
-              </select>
+          <!-- Página principal: foto, textos, secciones y colores (pagina.js) -->
+          <section class="tab-panel" id="tab-page">
+            <div class="pg-top">
+              <p class="admin-hint">Cambia lo que quieras y míralo antes en la vista previa: se actualiza sola mientras escribes. Nadie más lo ve hasta que pulses Publicar.</p>
+              <button type="button" class="btn" id="page-preview">Abrir vista previa</button>
             </div>
-            <div class="field" id="wp-field-color">
-              <label for="wp-color" data-i18n="admin.wp.color">Color</label>
-              <input class="input color" id="wp-color" type="color" value="#000000" />
-            </div>
-            <div class="field" id="wp-field-color2" hidden>
-              <label for="wp-color2" data-i18n="admin.wp.color2">Segundo color</label>
-              <input class="input color" id="wp-color2" type="color" value="#2a0d0d" />
-            </div>
-            <div class="field" id="wp-field-url" hidden>
-              <label for="wp-url" data-i18n="admin.wp.url">Dirección de la imagen</label>
-              <input class="input" id="wp-url" type="url" placeholder="https://…" />
-            </div>
-            <label class="check">
-              <input type="checkbox" id="wp-fx" />
-              <span data-i18n="admin.wp.fx">Mostrar el caza TIE y la Estrella de la Muerte</span>
-            </label>
-            <p class="admin-hint" data-i18n="admin.wp.hint">
-              Pulsa Publicar abajo: el fondo cambia en el portafolio al instante, para todos.
-            </p>
+            <div id="page-editor"></div>
           </section>
 
           <!-- Qué repos se publican -->
           <section class="tab-panel" id="tab-repos" hidden>
             <p class="admin-hint" data-i18n="admin.repos.hint">
               Marca los repos que quieres mostrar en Proyectos (sin nada marcado,
-              salen todos). Para anclar un video, pega su enlace de YouTube, Vimeo
-              o un .mp4 bajo el repo.
+              salen todos). Para anclar un video, pega su enlace de YouTube o Vimeo,
+              o sube el archivo.
             </p>
             <div class="admin-list" id="admin-repos"></div>
           </section>
@@ -221,8 +129,8 @@
           <!-- Habilidades: grupos con sus tecnologías -->
           <section class="tab-panel" id="tab-skills" hidden>
             <p class="admin-hint" data-i18n="admin.sk.hint">
-              Cada grupo sale como un bloque en la ventana Habilidades, en el CV y en el
-              arranque. Las tecnologías van separadas por coma.
+              Cada grupo sale en Sobre mí, en la cinta de tecnologías y en el CV. Las
+              tecnologías van separadas por coma.
             </p>
             <div id="admin-skills"></div>
             <button type="button" class="btn" id="skill-add" data-i18n="admin.sk.add">+ Grupo</button>
@@ -231,7 +139,7 @@
           <!-- Educación: un bloque por estudio -->
           <section class="tab-panel" id="tab-edu" hidden>
             <p class="admin-hint" data-i18n="admin.ed.hint">
-              Cada estudio sale como una fila en la ventana Educación y en el CV.
+              Cada estudio sale como una fila en Sobre mí y en el CV.
             </p>
             <div id="admin-edu"></div>
             <button type="button" class="btn" id="edu-add" data-i18n="admin.ed.add">+ Estudio</button>
@@ -239,9 +147,10 @@
 
           <div class="admin-foot">
             <span class="admin-count" id="admin-count"></span>
+            <strong class="page-dirty" id="page-dirty" hidden>Cambios sin publicar</strong>
             <button type="button" class="btn" id="admin-logout" data-i18n="admin.logout">Cerrar sesión</button>
             <button type="button" class="btn" id="admin-reset" data-i18n="admin.reset">Restablecer</button>
-            <button type="button" class="btn" id="admin-export" data-i18n="admin.export">Copia (desktop.json)</button>
+            <button type="button" class="btn" id="admin-export" data-i18n="admin.export">Descargar copia</button>
             <button type="button" class="btn btn-primary" id="admin-save" data-i18n="admin.save">Publicar</button>
           </div>
         </div>

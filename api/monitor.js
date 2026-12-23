@@ -113,7 +113,7 @@ function duration(fromIso, to) {
 
 function alertMail(site, kind, now, detail, downFor) {
   const down = kind === "down";
-  const siteLink = '<a href="' + esc(site.url) + '" style="color:#ff9a9a;">' + esc(site.url) + "</a>";
+  const siteLink = '<a href="' + esc(site.url) + '" style="color:#ff7f6e;">' + esc(site.url) + "</a>";
   const rows = [["Web", siteLink], ["Cuándo", esc(stamp(now)) + " (hora de Colombia)"]];
   if (down) rows.push(["Problema", esc(detail)]);
   else rows.push(["Estuvo caída", esc(downFor)]);
@@ -122,7 +122,7 @@ function alertMail(site, kind, now, detail, downFor) {
     subject: (down ? "[CAÍDA] " : "[RESUELTO] ") + site.name,
     html: brandEmail({
       tag: down ? "Web caída" : "Web arriba",
-      accent: down ? "#fa4040" : "#6fdc6f",
+      accent: down ? "#ff7f6e" : "#93cf9b",
       title,
       lead: down ? "Falló en dos revisiones seguidas." : "Ya responde con normalidad.",
       rows,
@@ -220,7 +220,7 @@ function billingState(l, today) {
 
 function billingLine(item) {
   const { l, st } = item;
-  const what = (l.modules || []).map((m) => MODULE_NAMES[m] || m).join(" + ") || l.product || "Legajo";
+  const what = (l.modules || []).map((m) => MODULE_NAMES[m] || m).join(" + ") || (l.product || "Legajo").replace(/^Legajo$/, "Legajoria");
   const when = st.stage === "vencida" ? "Vencida hace " + st.days + (st.days === 1 ? " día" : " días") : st.days === 0 ? "Vence hoy" : "Vence en " + st.days + (st.days === 1 ? " día" : " días");
   return { name: (l.client && l.client.name) || "Sin cliente", text: when + " · " + money(st.due) + " · " + what };
 }
@@ -269,7 +269,7 @@ async function billingCheck(now, force) {
         subject: "[COBRO] " + title,
         html: brandEmail({
           tag: "Cobros",
-          accent: late ? "#fa4040" : "#f5c46b",
+          accent: late ? "#ff7f6e" : "#f5c46b",
           title: "Hay que cobrar: " + title,
           lead: "Por cobrar: " + money(total) + ". El bloqueo del portal lo decides tú en el panel.",
           rows: lines.map((x) => [x.name, esc(x.text)]),
